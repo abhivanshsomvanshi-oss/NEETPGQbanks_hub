@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-  // ====== FIREBASE CONFIG ======
+  // ====== PASTE YOUR OWN FIREBASE CONFIG BELOW (see setup guide) ======
   const firebaseConfig = {
     apiKey: "AIzaSyAsYCks6MMeWOQwRAr7c4vKLuCSUGyDdnU",
     authDomain: "qbanks-hub.firebaseapp.com",
@@ -37,8 +37,12 @@ if ('serviceWorker' in navigator) {
   // ======================================================================
   let firebaseReady = false;
   try {
-    if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+    if (firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.apiKey) {
       firebase.initializeApp(firebaseConfig);
+      // Some mobile networks/carriers silently block Firestore's default
+      // streaming connection, causing requests to hang forever instead of
+      // erroring. Long-polling works around that.
+      firebase.firestore().settings({ experimentalForceLongPolling: true, merge: true });
       firebaseReady = true;
     }
   } catch (e) {
@@ -698,15 +702,25 @@ body {
 <!-- ===== ACCESS CODE GATE ===== -->
 <div id="license-gate" style="position:fixed;inset:0;z-index:99999;background:#0a0b10;display:none;align-items:center;justify-content:center;padding:24px;font-family:'Inter',sans-serif;">
   <div style="width:100%;max-width:360px;background:#181b28;border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
-    <a href="https://t.me/AbhiVansh_BOT" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;background:#12141f;border:1px solid #2a2f45;border-radius:10px;padding:8px 10px;margin-bottom:16px;text-decoration:none;color:#7dd3fc;font-size:12.5px;font-weight:600;">
-      💬 Need a code? Contact us on Telegram
-    </a>
     <div style="text-align:center;font-size:22px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">🔐 QBank Hub</div>
     <div id="license-gate-msg" style="text-align:center;font-size:13px;color:#94a3b8;margin-bottom:20px;">Enter your access code to continue.</div>
     <input id="license-code-input" type="text" placeholder="Enter access code" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:16px;text-align:center;letter-spacing:1.5px;text-transform:uppercase;">
     <button id="license-submit-btn" onclick="submitLicenseCode()" style="width:100%;padding:12px;margin-bottom:10px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;font-size:15px;cursor:pointer;">Unlock</button>
     <div id="license-gate-error" style="color:#f87171;font-size:13px;text-align:center;display:none;margin-bottom:6px;"></div>
-    <div style="text-align:center;font-size:12px;color:#4b5568;">Don't have a code? <a href="https://t.me/AbhiVansh_BOT" target="_blank" rel="noopener" style="color:#818cf8;">Contact us on Telegram</a>.</div>
+    <div style="text-align:center;font-size:12px;color:#4b5568;">Don't have a code? Contact whoever shared this app with you.</div>
+  </div>
+</div>
+
+<!-- ===== ACCESS CODE GATE ===== -->
+<div id="access-gate" style="position:fixed;inset:0;z-index:99999;background:#0a0b10;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Inter',sans-serif;">
+  <div style="width:100%;max-width:340px;background:#181b28;border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
+    <div style="text-align:center;font-size:40px;margin-bottom:8px;">🔐</div>
+    <div style="text-align:center;font-size:20px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">Access Code Required</div>
+    <div style="text-align:center;font-size:13px;color:#94a3b8;margin-bottom:20px;">Enter the code you were given to unlock this app</div>
+    <input id="access-code-input" type="text" placeholder="Enter code" autocomplete="off" autocapitalize="characters"
+      style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:16px;text-align:center;letter-spacing:1px;text-transform:uppercase;">
+    <button onclick="tryUnlockAccessCode()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;font-size:15px;cursor:pointer;">Unlock</button>
+    <div id="access-code-error" style="color:#f87171;font-size:13px;text-align:center;margin-top:10px;display:none;">❌ Invalid code — check and try again</div>
   </div>
 </div>
 
@@ -1103,7 +1117,7 @@ function showLicenseGate(reason, expiresAt) {
   const reasons = {
     none: 'Enter your access code to continue.',
     invalid: 'Invalid code — please check and try again.',
-    revoked: 'This code has been deactivated. Contact us on Telegram: t.me/AbhiVansh_BOT',
+    revoked: 'This code has been deactivated. Contact whoever shared this app with you.',
     'device-mismatch': 'This code is already active on another device.',
     expired: `Your access expired on ${expiresAt ? new Date(expiresAt).toLocaleDateString() : ''}. Enter a new code to continue.`,
     offline: 'Connect to the internet to verify your access, then try again.',
