@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qbank-hub-cache-v5';
+const CACHE_NAME = 'qbank-hub-cache-v7';
 const CORE_ASSETS = [
   './index.html',
   './manifest.json',
