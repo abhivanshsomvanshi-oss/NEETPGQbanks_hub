@@ -700,6 +700,20 @@ body {
 <!-- ===== ACCESS CODE GATE ===== -->
 <div id="license-gate" style="position:fixed;inset:0;z-index:99999;background:#0a0b10;display:none;align-items:center;justify-content:center;padding:24px;font-family:'Inter',sans-serif;">
   <div onclick="promptAdminLogin()" title="Admin login" style="position:absolute;top:16px;left:16px;width:40px;height:40px;border-radius:10px;background:#181b28;border:1px solid #2a2f45;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;">⚙️</div>
+
+  <!-- Admin login modal (replaces window.prompt(), which browsers often block in installed/standalone PWA mode) -->
+  <div id="admin-login-modal" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:24px;">
+    <div style="width:100%;max-width:340px;background:#181b28;border-radius:16px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
+      <div style="font-size:17px;font-weight:700;color:#f1f5f9;margin-bottom:14px;">🔑 Admin Login</div>
+      <input id="admin-login-email" type="email" placeholder="Admin email" autocomplete="username" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:15px;">
+      <input id="admin-login-password" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:15px;">
+      <div id="admin-login-error" style="color:#f87171;font-size:13px;margin-bottom:10px;display:none;"></div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeAdminLoginModal()" style="flex:1;padding:12px;border:1px solid #2a2f45;border-radius:10px;background:transparent;color:#94a3b8;font-weight:600;font-size:14px;cursor:pointer;">Cancel</button>
+        <button id="admin-login-submit" onclick="submitAdminLogin()" style="flex:1;padding:12px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;font-size:14px;cursor:pointer;">Login</button>
+      </div>
+    </div>
+  </div>
   <div style="width:100%;max-width:360px;background:#181b28;border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
     <a href="https://t.me/AbhiVansh_BOT" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;background:#12141f;border:1px solid #2a2f45;border-radius:10px;padding:8px 10px;margin-bottom:16px;text-decoration:none;color:#7dd3fc;font-size:12.5px;font-weight:600;">
       💬 Need a code? Contact us on Telegram
@@ -1154,23 +1168,50 @@ async function submitLicenseCode() {
 // (license gate) screen, which prompts for the admin's Firebase email/password. ----
 function promptAdminLogin() {
   if (isAdmin) { toast('Already in admin mode'); return; }
-  const email = prompt('Admin email:');
-  if (!email) return;
-  const password = prompt('Admin password:');
-  if (!password) return;
   if (!firebaseReady) { toast('❌ Firebase not configured'); return; }
-  firebase.auth().signInWithEmailAndPassword(email.trim(), password)
+  document.getElementById('admin-login-error').style.display = 'none';
+  document.getElementById('admin-login-email').value = '';
+  document.getElementById('admin-login-password').value = '';
+  document.getElementById('admin-login-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('admin-login-email').focus(), 50);
+}
+function closeAdminLoginModal() {
+  document.getElementById('admin-login-modal').style.display = 'none';
+}
+function submitAdminLogin() {
+  const email = document.getElementById('admin-login-email').value.trim();
+  const password = document.getElementById('admin-login-password').value;
+  const errEl = document.getElementById('admin-login-error');
+  const btn = document.getElementById('admin-login-submit');
+  errEl.style.display = 'none';
+  if (!email || !password) {
+    errEl.textContent = 'Enter both email and password.';
+    errEl.style.display = 'block';
+    return;
+  }
+  btn.textContent = 'Logging in…';
+  btn.disabled = true;
+  firebase.auth().signInWithEmailAndPassword(email, password)
     .then(cred => {
       if (cred.user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
         firebase.auth().signOut();
-        toast('❌ Not an admin account');
+        errEl.textContent = 'Not an admin account.';
+        errEl.style.display = 'block';
         return;
       }
       isAdmin = true;
       applyAdminUI();
+      closeAdminLoginModal();
       toast('🔓 Admin mode unlocked');
     })
-    .catch(e => toast('❌ Login failed: ' + e.message));
+    .catch(e => {
+      errEl.textContent = 'Login failed: ' + e.message;
+      errEl.style.display = 'block';
+    })
+    .finally(() => {
+      btn.textContent = 'Login';
+      btn.disabled = false;
+    });
 }
 function applyAdminUI() {
   document.getElementById('add-platform-topbtn').style.display = isAdmin ? '' : 'none';
