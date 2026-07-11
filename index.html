@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator) {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-  // ====== PASTE YOUR OWN FIREBASE CONFIG BELOW (see setup guide) ======
+  // ====== FIREBASE CONFIG ======
   const firebaseConfig = {
     apiKey: "AIzaSyAsYCks6MMeWOQwRAr7c4vKLuCSUGyDdnU",
     authDomain: "qbanks-hub.firebaseapp.com",
@@ -36,14 +36,12 @@ if ('serviceWorker' in navigator) {
   const ADMIN_EMAIL = "abhivanshsomvanshi@gmail.com";
   // ======================================================================
   let firebaseReady = false;
+  let db = null;
   try {
-    if (firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.apiKey) {
+    if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
       firebase.initializeApp(firebaseConfig);
-      // Some mobile networks/carriers silently block Firestore's default
-      // streaming connection, causing requests to hang forever instead of
-      // erroring. Long-polling works around that.
-      firebase.firestore().settings({ experimentalForceLongPolling: true, merge: true });
       firebaseReady = true;
+      db = firebase.firestore();
     }
   } catch (e) {
     console.log('Firebase init failed:', e.message);
@@ -701,33 +699,24 @@ body {
 
 <!-- ===== ACCESS CODE GATE ===== -->
 <div id="license-gate" style="position:fixed;inset:0;z-index:99999;background:#0a0b10;display:none;align-items:center;justify-content:center;padding:24px;font-family:'Inter',sans-serif;">
+  <div onclick="promptAdminLogin()" title="Admin login" style="position:absolute;top:16px;left:16px;width:40px;height:40px;border-radius:10px;background:#181b28;border:1px solid #2a2f45;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;">⚙️</div>
   <div style="width:100%;max-width:360px;background:#181b28;border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
+    <a href="https://t.me/AbhiVansh_BOT" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;background:#12141f;border:1px solid #2a2f45;border-radius:10px;padding:8px 10px;margin-bottom:16px;text-decoration:none;color:#7dd3fc;font-size:12.5px;font-weight:600;">
+      💬 Need a code? Contact us on Telegram
+    </a>
     <div style="text-align:center;font-size:22px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">🔐 QBank Hub</div>
     <div id="license-gate-msg" style="text-align:center;font-size:13px;color:#94a3b8;margin-bottom:20px;">Enter your access code to continue.</div>
     <input id="license-code-input" type="text" placeholder="Enter access code" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:16px;text-align:center;letter-spacing:1.5px;text-transform:uppercase;">
     <button id="license-submit-btn" onclick="submitLicenseCode()" style="width:100%;padding:12px;margin-bottom:10px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;font-size:15px;cursor:pointer;">Unlock</button>
     <div id="license-gate-error" style="color:#f87171;font-size:13px;text-align:center;display:none;margin-bottom:6px;"></div>
-    <div style="text-align:center;font-size:12px;color:#4b5568;">Don't have a code? Contact whoever shared this app with you.</div>
-  </div>
-</div>
-
-<!-- ===== ACCESS CODE GATE ===== -->
-<div id="access-gate" style="position:fixed;inset:0;z-index:99999;background:#0a0b10;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Inter',sans-serif;">
-  <div style="width:100%;max-width:340px;background:#181b28;border-radius:16px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);">
-    <div style="text-align:center;font-size:40px;margin-bottom:8px;">🔐</div>
-    <div style="text-align:center;font-size:20px;font-weight:700;color:#f1f5f9;margin-bottom:4px;">Access Code Required</div>
-    <div style="text-align:center;font-size:13px;color:#94a3b8;margin-bottom:20px;">Enter the code you were given to unlock this app</div>
-    <input id="access-code-input" type="text" placeholder="Enter code" autocomplete="off" autocapitalize="characters"
-      style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #2a2f45;background:#12141f;color:#f1f5f9;font-size:16px;text-align:center;letter-spacing:1px;text-transform:uppercase;">
-    <button onclick="tryUnlockAccessCode()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:600;font-size:15px;cursor:pointer;">Unlock</button>
-    <div id="access-code-error" style="color:#f87171;font-size:13px;text-align:center;margin-top:10px;display:none;">❌ Invalid code — check and try again</div>
+    <div style="text-align:center;font-size:12px;color:#4b5568;">Don't have a code? <a href="https://t.me/AbhiVansh_BOT" target="_blank" rel="noopener" style="color:#818cf8;">Contact us on Telegram</a>.</div>
   </div>
 </div>
 
 <!-- ===== PLATFORMS HOME SCREEN ===== -->
 <div class="screen active" id="screen-platforms">
   <div class="topbar">
-    <span class="topbar-logo" onclick="handleLogoTap()">📚 QBank Hub</span>
+    <span class="topbar-logo">📚 QBank Hub</span>
     <span class="topbar-title"></span>
     <div class="topbar-back" onclick="showStats()" title="My Stats" style="margin-left:auto">📊</div>
     <div class="topbar-back" id="add-platform-topbtn" onclick="showUploadPlatform()" title="Add Platform" style="display:none">＋</div>
@@ -1117,7 +1106,7 @@ function showLicenseGate(reason, expiresAt) {
   const reasons = {
     none: 'Enter your access code to continue.',
     invalid: 'Invalid code — please check and try again.',
-    revoked: 'This code has been deactivated. Contact whoever shared this app with you.',
+    revoked: 'This code has been deactivated. Contact us on Telegram: t.me/AbhiVansh_BOT',
     'device-mismatch': 'This code is already active on another device.',
     expired: `Your access expired on ${expiresAt ? new Date(expiresAt).toLocaleDateString() : ''}. Enter a new code to continue.`,
     offline: 'Connect to the internet to verify your access, then try again.',
@@ -1161,20 +1150,10 @@ async function submitLicenseCode() {
 }
 
 // ---- Admin mode: unlocks "Add Platform" / platform-delete. Hidden from
-// regular buyers — triggered by tapping the app logo 5x, then signing in
-// with the admin's own Firebase account (set up once, see setup guide). ----
-let logoTapCount = 0, logoTapTimer = null;
-function handleLogoTap() {
-  logoTapCount++;
-  clearTimeout(logoTapTimer);
-  logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1500);
-  if (logoTapCount >= 5) {
-    logoTapCount = 0;
-    if (isAdmin) { toast('Already in admin mode'); return; }
-    promptAdminLogin();
-  }
-}
+// regular buyers — accessed via the ⚙️ settings icon on the code-entry
+// (license gate) screen, which prompts for the admin's Firebase email/password. ----
 function promptAdminLogin() {
+  if (isAdmin) { toast('Already in admin mode'); return; }
   const email = prompt('Admin email:');
   if (!email) return;
   const password = prompt('Admin password:');
@@ -1402,6 +1381,7 @@ async function bootAppUI() {
     await hydratePlatformCache();
     initPlatformsHub();
     initSwipe();
+    syncRemotePlatforms(); // fire-and-forget: pulls in any platform added by admin since last visit
   } else {
     document.body.innerHTML = '<div style="color:red;padding:20px">Error: Questions not loaded</div>';
   }
@@ -2844,11 +2824,85 @@ async function addPlatform() {
     const ok = await IDB.set('platform_' + pId, {name, questions});
     if (!ok) throw new Error('Could not save — storage may be full');
 
+    // Push to the cloud so this platform syncs to every user's phone automatically.
+    syncPlatformToCloud(pId, name, questions).catch(e => console.log('Cloud sync failed:', e.message));
+
     closeUploadModal();
     initPlatformsHub();
     toast(`✅ ${name} added — ${questions.length} questions`);
   } catch(err) {
     toast('❌ Could not parse file: ' + err.message);
+  }
+}
+
+// ==================== CROSS-DEVICE PLATFORM SYNC (Firestore-only, no billing needed) ====================
+// Admin-added platforms are stored entirely inside Firestore: the question
+// JSON is split into <900KB text chunks (Firestore's per-document limit is
+// 1MB) and saved as platformManifests/{id}/chunks/{n}. Every user's app
+// checks the manifest list on load, downloads any platform it doesn't have
+// yet by re-joining the chunks, and caches it locally — no Firebase Storage
+// / Blaze plan / card required, since Firestore's free Spark plan covers this.
+const PLATFORM_CHUNK_SIZE = 700000; // chars per chunk, safely under the 1MB doc limit
+
+async function syncPlatformToCloud(pId, name, questions) {
+  if (!isAdmin || !firebaseReady) return;
+  const json = JSON.stringify(questions);
+  const chunks = [];
+  for (let i = 0; i < json.length; i += PLATFORM_CHUNK_SIZE) {
+    chunks.push(json.slice(i, i + PLATFORM_CHUNK_SIZE));
+  }
+  const manifestRef = db.collection('platformManifests').doc(pId);
+  await manifestRef.set({
+    name,
+    questionCount: questions.length,
+    chunkCount: chunks.length,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  // Firestore batches max out at 500 writes; chunk in batches of 400 to be safe.
+  for (let b = 0; b < chunks.length; b += 400) {
+    const batch = db.batch();
+    for (let i = b; i < Math.min(b + 400, chunks.length); i++) {
+      batch.set(manifestRef.collection('chunks').doc(String(i)), { data: chunks[i] });
+    }
+    await batch.commit();
+  }
+}
+
+async function syncRemotePlatforms() {
+  if (!firebaseReady) return;
+  try {
+    const snap = await db.collection('platformManifests').get();
+    const localPlatforms = LS.get('platforms', []);
+    const localIds = new Set(localPlatforms.map(p => p.id));
+    let addedAny = false;
+    for (const doc of snap.docs) {
+      const pId = doc.id;
+      if (localIds.has(pId)) continue; // already have it on this device
+      const { name, chunkCount } = doc.data();
+      if (!chunkCount) continue;
+      try {
+        const chunkSnaps = await Promise.all(
+          Array.from({ length: chunkCount }, (_, i) => doc.ref.collection('chunks').doc(String(i)).get())
+        );
+        const json = chunkSnaps.map(c => c.data()?.data || '').join('');
+        const questions = JSON.parse(json);
+        if (!Array.isArray(questions) || !questions.length) continue;
+        localPlatforms.push({ id: pId, name });
+        window._platformDataCache[pId] = { name, questions };
+        window._extraQuestionsCache[pId] = [];
+        await IDB.set('platform_' + pId, { name, questions });
+        addedAny = true;
+      } catch (e) {
+        console.log('Could not sync platform', pId, e.message);
+      }
+    }
+    if (addedAny) {
+      LS.set('platforms', localPlatforms);
+      initPlatformsHub();
+      toast('📥 New platform(s) synced');
+    }
+  } catch (e) {
+    console.log('syncRemotePlatforms error:', e.message);
   }
 }
 
